@@ -1,4 +1,5 @@
 const UserModel = require('../models/userModel');
+const userService = require('../services/user.service');
 const { encryptPassword, comparePassword } = require('../utils/encryptPassword');
 const { generateToken } = require('../utils/authToken');
 
@@ -20,7 +21,7 @@ const loginUser = async (req, res, next) => {
             throw new Error('Please enter your Password!');
         }
 
-        let user = await UserModel.findOne({ email: email });
+        let user = await userService.getUser({ email: email });
         if (!user) {
             throw new Error('Given email is not registered!!');
         }
@@ -30,7 +31,7 @@ const loginUser = async (req, res, next) => {
             throw new Error('Incorrect email or password!');
         }
 
-        const authToken = generateToken({ user: user._id });
+        const authToken = generateToken({ user: user._id, role: user.userRole });
 
         res.send({
             authToken: authToken
@@ -47,7 +48,7 @@ const registerUser = async (req, res, next) => {
         validateUserData(userInput);
 
         // verify the given email if it already exists.
-        let user = await UserModel.findOne({ email: userInput.email });
+        let user = await userService.isUserExists({ email: userInput.email });
         if (user) {
             throw new Error('Given email is already registered!!');
         }
@@ -56,8 +57,7 @@ const registerUser = async (req, res, next) => {
         userInput.password = await encryptPassword(userInput.password);
 
         // store the user data in DB
-        user = new UserModel(userInput);
-        await user.save();
+        await userService.addUser(userInput);
 
         // Send confirmation mail with account activation link.
         sendRegistrationMail();
@@ -73,7 +73,8 @@ const registerUser = async (req, res, next) => {
 const getUserProfile = async (req, res) => {
     try {
         const userId = req.body.loggedInUser;
-        const user = await UserModel.findById(userId).select("-password").populate('role', 'name');
+        const user = await userService.getUser({ _id: userId });
+
         res.send({
             success: true,
             message: "You are Authenticated",

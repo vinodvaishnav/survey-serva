@@ -5,16 +5,16 @@ const authenticateUser = (req, res, next) => {
     const token = authHeader?.split(" ")[1];
 
     if (!token) {
-        res.status(401).send({
+        return res.status(401).send({
             error: 'Access Denied!'
         });
-
-        return;
     }
 
     try {
-        const { user } = jwt.verify(token, process.env.JWT_TOKEN);
-        req.body.loggedInUser = user;
+        const decoded = jwt.verify(token, process.env.JWT_TOKEN);
+        req.body.loggedInUser = decoded.user;
+        req.userId = decoded.user;
+        req.userRole = decoded.role;
         next();
     } catch (err) {
         res.status(401).send({

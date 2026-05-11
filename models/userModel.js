@@ -1,6 +1,14 @@
 const mongoose = require('mongoose');
 
 const UserSchema = new mongoose.Schema({
+    firstName: {
+        type: String,
+        required: true,
+    },
+    lastName: {
+        type: String,
+        required: false,
+    },
     email: {
         type: String,
         required: true,
@@ -10,22 +18,18 @@ const UserSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
-    role: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'user_roles',
-        required: true
+    salt: {
+        type: String,
+        required: true,
     },
     phone: {
         type: String,
-        required: true,
-    },
-    firstName: {
-        type: String,
-        required: true,
-    },
-    lastName: {
-        type: String,
         required: false,
+    },
+    userRole: {
+        type: String,
+        enum: ['admin', 'user'],
+        required: true
     },
     status: {
         type: String,

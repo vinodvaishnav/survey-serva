@@ -1,12 +1,14 @@
-const MovieModel = require('../models/movieModel');
+const { ROLE } = require('../constants/modules');
+const ROLES = require('../constants/roles');
+const UserModel = require('../models/userModel');
+const _ = require('lodash/core');
 
-const getMovies = async (where = null, limit = 20, orderBy = "_id", direction = 1) => {
-    // Return list of movies based on filter criteria, pagination and sorting.
-    // Return limited details of movies (id, title, release date, timestamp, thumbnail) for admin listing page.
-    // Manage Movie Listings.
-    const movies = await MovieModel
+const getUsers = async (where = null, limit = 20, orderBy = "_id", direction = 1) => {
+    where.userRole = ROLES.USER;
+
+    const movies = await UserModel
         .find(where)
-        .select('id name releaseDate thumbnail poster status')
+        .select('_id firstName lastName email status')
         .limit(limit)
         .sort({
             [orderBy]: direction
@@ -15,86 +17,52 @@ const getMovies = async (where = null, limit = 20, orderBy = "_id", direction = 
     return movies;
 }
 
-const getScheduledMovies = async () => {
-    // @TODO: Return movies those have scheduled shows in future.
-    // Get all the theaters in selected region.
-    // Get all the future shows grouped bby movie and return the movie details for those movies.
-    const currentDate = new Date();
-    const scheduledMovies = await MovieModel.find({ releaseDate: { $gt: currentDate } });
-    return scheduledMovies;
+const getUser = async (where) => {
+    if (_.isEmpty(where)) {
+        return null;
+    }
+
+    let user = await UserModel
+        .findOne(where)
+        .select("-password -salt")
+
+    return user;
 }
 
-const getLatestMovies = async (where = null, limit = 20, orderBy = "_id", direction = 1) => {
-    //Return latest movies based on release date. Support pagination and sorting.
-    // Return limited details of movies (id, title, release date) for listing page.
-    // and Top Carousel on home page.
-    const latestMovies = await MovieModel.find(where).sort({
-        releaseDate: -1, [
-            orderBy
-        ]: direction
-    }).limit(limit);
+const isUserExists = async (where) => {
+    const isExists = await UserModel.exists(where);
+    if (isExists) {
+        return true;
+    }
 
-    return latestMovies;
+    return false;
 }
 
-const getMovieCarouselData = async () => {
-    // Return movies for carousel on home page. Support pagination and sorting.
-    // Return limited details of movies (id, title, release date, timestamp, thumbnail) for carousel on home page.
-    const carouselMovies = await MovieModel
-        .find({ status: 'active' })
-        .select('id name releaseDate poster')
-        .sort({ releaseDate: -1 })
-        .limit(10);
-
-    return carouselMovies;
-}
-
-const getMovieDetail = async (movieId) => {
-    const movie = await MovieModel.findById(movieId);
-    return movie;
-}
-
-const addMovie = async (req, res) => {
+const addUser = async (userData) => {
     try {
-        let { title, description, releaseDate, posterUrl, thumbnailUrl } = req.body;
+        user = new UserModel(userData);
 
-        const newMovie = new MovieModel({
-            title: title,
-            description: description,
-            releaseDate: releaseDate,
-            poster: posterUrl,
-            thumbnail: thumbnailUrl,
-
-        });
-
-        await newMovie.save();
+        await user.save();
 
         res.send({
-            message: `Movie: ${inputData.title} - Added`
+            message: `User: ${userData.firstName} - Added`
         });
     } catch (error) {
-        res.status(500).send({ message: 'Error adding movie' });
+        res.status(500).send({ message: 'Error adding user' });
     }
 }
 
-const updateMovie = async (movieId, updateData) => {
-    // Update movie details. Only admin can update a movie.
-    const updatedMovie = await MovieModel.findByIdAndUpdate(movieId, updateData);
-    return updatedMovie;
-}
+const updateUser = async (userId, updateData) => {
 
-const deleteMovie = async (movieId) => {
-    // Delete a movie. Only admin can delete a movie.
-    const deletedMovie = await MovieModel.findByIdAndDelete(movieId);
-    return deletedMovie;
+    const updatedUser = await UserModel.findByIdAndUpdate(userId, updateData);
+
+    return updatedUser;
 }
 
 module.exports = {
-    getMovies,
-    getMovieDetail,
-    getLatestMovies,
-    getMovieCarouselData,
-    updateMovie,
-    deleteMovie,
-    addMovie
+    addUser,
+    isUserExists,
+    getUser,
+    getUsers,
+    updateUser,
 }

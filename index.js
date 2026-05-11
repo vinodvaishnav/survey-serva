@@ -6,11 +6,12 @@ const connectDB = require('./utils/db_connect');
 
 // Import all models to register them with mongoose
 require('./models/userModel');
-require('./models/movieModel');
-
 
 const userRoutes = require('./routes/userRoute');
-const movieRoutes = require('./routes/movieRoute');
+const surveyRoutes = require('./routes/surveyRoute');
+const surveyQuestionRoutes = require('./routes/surveyQuestionRoute');
+const optionRoutes = require('./routes/optionRoute');
+const broadcastGroupRoutes = require('./routes/broadCastGroupRoute');
 
 const cors = require('cors');
 
@@ -36,8 +37,11 @@ try {
         res.send("Survey-Servea server...");
     });
 
-    app.use('/api/movies', movieRoutes);
     app.use('/api/user', userRoutes);
+    app.use('/api/surveys', surveyRoutes);
+    app.use('/api/questions', surveyQuestionRoutes);
+    app.use('/api/options', optionRoutes);
+    app.use('/api/broadcast-groups', broadcastGroupRoutes);
 
     app.use((err, req, res, next) => {
         if (res.headersSent) {
